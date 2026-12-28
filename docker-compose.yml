@@ -1,0 +1,46 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: jelly-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      # Unload model after 10 minutes idle so RAM stays free for Jellyfin/OS cache
+      - OLLAMA_KEEP_ALIVE=10m
+      # Optional: enable Intel Iris Xe Vulkan backend if passing /dev/dri below
+      # - OLLAMA_VULKAN=1
+    # Optional Intel iGPU passthrough (NUC12WSKi7 Iris Xe):
+    # devices:
+    #   - /dev/dri:/dev/dri
+
+  organizer:
+    build: .
+    image: jelly-organizer:latest
+    profiles: ["cli"]
+    user: "${PUID:-1000}:${PGID:-1000}"
+    stdin_open: true
+    tty: true
+    depends_on:
+      - ollama
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - MEDIA_ROOT=/media
+      - DATA_DIR=/data
+      - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:7b}
+      - OLLAMA_TIMEOUT=${OLLAMA_TIMEOUT:-300}
+      - JELLYFIN_URL=${JELLYFIN_URL:-http://host.docker.internal:8096}
+      - JELLYFIN_API_KEY=${JELLYFIN_API_KEY:-}
+      - SEASON_PAD_WIDTH=${SEASON_PAD_WIDTH:-2}
+      - METADATA_LOOKUP_ENABLED=${METADATA_LOOKUP_ENABLED:-true}
+      - TMDB_API_KEY=${TMDB_API_KEY:-}
+    volumes:
+      - ${MEDIA_ROOT:-/mnt/external_hdd/jellyfin}:/media
+      - ./data:/data
+
+volumes:
+  ollama_models:

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Wrapper around `docker compose run --rm organizer` for convenient SSH usage.
+# Symlink to /usr/local/bin/jelly-org:
+#   sudo ln -s /path/to/jelly-organizer/scripts/jelly-org /usr/local/bin/jelly-org
+
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+PROJECT_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+
+mkdir -p "$PROJECT_DIR/data"
+
+if [[ $# -eq 0 ]]; then
+    exec docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm organizer --help
+fi
+
+case "$1" in
+    ask|chat|undo|status|scan|--help|-h)
+        exec docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm organizer "$@"
+        ;;
+    *)
+        exec docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm organizer ask "$*"
+        ;;
+esac
