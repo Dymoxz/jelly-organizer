@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from typing import Literal
+import re
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 OperationType = Literal["move_file", "rename_dir"]
 
@@ -62,7 +63,10 @@ class OrganizeIntent(BaseModel):
         default="",
         description="Exact relative path from the snapshot (only needed when not referencing an anomaly id, e.g. normalizing Season.1).",
     )
-    media_type: Literal["movie", "show"] = Field(description="Whether this item is a movie or a TV show.")
+    media_type: str = Field(
+        default="",
+        description="Whether this item is a 'movie' or 'show' (normalized/inferred automatically from path).",
+    )
     title: str = Field(description="Clean movie or show title without year or release tags.")
     year: int | None = Field(
         default=None,
@@ -77,6 +81,38 @@ class OrganizeIntent(BaseModel):
         description="Set true only if explicitly asked to zero-pad an existing unpadded Season.N folder.",
     )
     reason: str = Field(default="", description="Short reason for organizing this item.")
+
+    @field_validator("media_type", mode="before")
+    @classmethod
+    def _normalize_media_type(cls, v: Any) -> str:
+        if not v:
+            return ""
+        low = str(v).strip().lower()
+        if low in {"movie", "film"}:
+            return "movie"
+        if low in {"show", "tv", "tv_show", "tv show", "series", "episode", "season"}:
+            return "show"
+        return ""
+
+    @field_validator("year", mode="before")
+    @classmethod
+    def _coerce_year(cls, v: Any) -> int | None:
+        if v is None or v == "":
+            return None
+        if isinstance(v, int):
+            return v if 1900 <= v <= 2099 else None
+        match = re.search(r"\b((?:19|20)\d{2})\b", str(v))
+        return int(match.group(1)) if match else None
+
+    @field_validator("season", mode="before")
+    @classmethod
+    def _coerce_season(cls, v: Any) -> int | None:
+        if v is None or v == "":
+            return None
+        if isinstance(v, int):
+            return v if v >= 0 else None
+        match = re.search(r"(\d{1,2})", str(v))
+        return int(match.group(1)) if match else None
 
 
 class SemanticPlan(BaseModel):

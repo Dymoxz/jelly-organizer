@@ -8,6 +8,28 @@ from jelly_organizer.models import AnomalyItem, LibrarySnapshot
 CLEAN_TITLE_YEAR_RE = re.compile(r"^[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*\.(?:19|20)\d{2}$")
 CLEAN_SEASON_RE = re.compile(r"^Season\.\d{1,2}$")
 
+# Standard Jellyfin extras & subtitle subdirectories (matched case-insensitively)
+JELLYFIN_STANDARD_SUBDIRS = frozenset(
+    {
+        "featurettes",
+        "extras",
+        "trailers",
+        "behind the scenes",
+        "deleted scenes",
+        "interviews",
+        "scenes",
+        "samples",
+        "shorts",
+        "other",
+        "specials",
+        "theme-music",
+        "backdrops",
+        "extrafanart",
+        "subs",
+        "subtitles",
+    }
+)
+
 VIDEO_EXTENSIONS = frozenset({".mkv", ".mp4", ".avi", ".mov", ".m4v", ".wmv", ".ts", ".webm"})
 SUBTITLE_EXTENSIONS = frozenset({".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"})
 MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | SUBTITLE_EXTENSIONS
@@ -74,7 +96,7 @@ def scan_library(media_root: Path) -> LibrarySnapshot:
                     for child in sorted(entry.iterdir(), key=lambda p: p.name.lower()):
                         if _is_hidden(child):
                             continue
-                        if child.is_dir():
+                        if child.is_dir() and child.name.lower() not in JELLYFIN_STANDARD_SUBDIRS:
                             snapshot.movies_anomalies.append(
                                 AnomalyItem(
                                     kind="nested_movie_subdir",
@@ -133,7 +155,11 @@ def scan_library(media_root: Path) -> LibrarySnapshot:
                         seasons.append(child.name)
                         # Check for nested release subdirs inside a season folder
                         for sub in sorted(child.iterdir(), key=lambda p: p.name.lower()):
-                            if not _is_hidden(sub) and sub.is_dir():
+                            if (
+                                not _is_hidden(sub)
+                                and sub.is_dir()
+                                and sub.name.lower() not in JELLYFIN_STANDARD_SUBDIRS
+                            ):
                                 snapshot.shows_anomalies.append(
                                     AnomalyItem(
                                         kind="nonstandard_show_subdir",
@@ -141,7 +167,7 @@ def scan_library(media_root: Path) -> LibrarySnapshot:
                                         contents=_list_contents(sub, media_root),
                                     )
                                 )
-                    else:
+                    elif child.name.lower() not in JELLYFIN_STANDARD_SUBDIRS:
                         snapshot.shows_anomalies.append(
                             AnomalyItem(
                                 kind="nonstandard_show_subdir",

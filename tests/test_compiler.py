@@ -139,3 +139,34 @@ def test_compile_reuses_existing_unpadded_season_folder(media_root: Path) -> Non
     move_plan = compile_semantic_plan(semantic, snap, media_root)
     assert len(move_plan.operations) == 1
     assert move_plan.operations[0].dst == "shows/The.Bear.2022/Season.1/The.Bear.S01E02.1080p.mkv"
+
+
+def test_organize_intent_tolerates_llm_media_type_and_string_variants() -> None:
+    """Models may return 'episode', 'series', null, or string years/seasons; should never crash."""
+    plan = SemanticPlan.model_validate(
+        {
+            "summary": "Fix episodes",
+            "items": [
+                {
+                    "id": 6,
+                    "media_type": "episode",
+                    "title": "Harry Potter",
+                    "year": "2026",
+                    "season": "Season 01",
+                },
+                {
+                    "id": 7,
+                    "media_type": None,
+                    "title": "Harry Potter",
+                    "year": "",
+                    "season": "01",
+                },
+            ],
+        }
+    )
+    assert plan.items[0].media_type == "show"
+    assert plan.items[0].year == 2026
+    assert plan.items[0].season == 1
+    assert plan.items[1].media_type == ""
+    assert plan.items[1].year is None
+    assert plan.items[1].season == 1

@@ -35,3 +35,17 @@ def test_scanner_classifies_user_library_accurately(media_root: Path) -> None:
     assert snap.shows_existing["Greys.Anatomy.2005"] == ["Season.23"]
     assert snap.shows_existing["The.Bear.2022"] == ["Season.00", "Season.1", "Season.5"]
     assert snap.shows_existing["Harry.Potter.2026"] == []
+
+
+def test_scanner_ignores_standard_jellyfin_extras_subdirs(media_root: Path) -> None:
+    """Standard Jellyfin folders like featurettes, extras, trailers, and subs should not be flagged."""
+    (media_root / "movies/Avatar.2009/Featurettes").mkdir()
+    (media_root / "movies/Avatar.2009/Featurettes/making_of.mkv").write_text("x", encoding="utf-8")
+    (media_root / "shows/The.Bear.2022/featurettes").mkdir()
+    (media_root / "shows/The.Bear.2022/Season.1/Subs").mkdir()
+
+    snap = scan_library(media_root)
+    all_anomaly_paths = {a.path for a in snap.movies_anomalies + snap.shows_anomalies}
+    assert "movies/Avatar.2009/Featurettes" not in all_anomaly_paths
+    assert "shows/The.Bear.2022/featurettes" not in all_anomaly_paths
+    assert "shows/The.Bear.2022/Season.1/Subs" not in all_anomaly_paths
