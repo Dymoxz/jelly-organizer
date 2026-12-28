@@ -57,6 +57,9 @@ jelly-org status
 # Inspect what the scanner detects (no AI call)
 jelly-org scan
 
+# One-word shortcut to organize all new movies and shows (shows preview & asks [y/N])
+jelly-org fix
+
 # Natural-language one-shot command (shows dry-run table & asks [y/N])
 jelly-org "please make sure all new shows and movies are in correctly formatted directories"
 

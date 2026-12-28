@@ -15,7 +15,7 @@ if [[ $# -eq 0 ]]; then
 fi
 
 case "$1" in
-    ask|chat|undo|status|scan|--help|-h)
+    fix|ask|chat|undo|status|scan|--help|-h)
         exec docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm organizer "$@"
         ;;
     *)

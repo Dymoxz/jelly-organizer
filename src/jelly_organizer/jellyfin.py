@@ -9,8 +9,8 @@ class JellyfinClient:
     """Minimal Jellyfin API client for library refresh, remote metadata search, and health checks."""
 
     def __init__(self, url: str, api_key: str, timeout: float = 15.0) -> None:
-        self.url = url.rstrip("/")
-        self.api_key = api_key.strip()
+        self.url = url.strip().strip('"').strip("'").rstrip("/")
+        self.api_key = api_key.strip().strip('"').strip("'")
         self.timeout = timeout
 
     @property

@@ -59,3 +59,40 @@ def test_cli_scan_and_ask_dry_run(media_root: Path, tmp_path: Path) -> None:
         media_root
         / "shows/Harry.Potter.2026/Harry.Potter.S01E01.2160p.HMAX.WEB-DL.DDP5.1.ENG.Atmos.ITA.H265-TBK.mkv"
     ).exists()
+
+
+def test_cli_fix_shortcut_dry_run(media_root: Path, tmp_path: Path) -> None:
+    fake_semantic = SemanticPlan(
+        summary="Fix all items",
+        items=[
+            OrganizeIntent(
+                src="shows/Harry.Potter.2026/Harry.Potter.S01E01.2160p.HMAX.WEB-DL.DDP5.1.ENG.Atmos.ITA.H265-TBK.mkv",
+                media_type="show",
+                title="Harry Potter",
+                year=2026,
+                season=1,
+            )
+        ],
+    )
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status.return_value = None
+    mock_resp.json.return_value = {"message": {"content": fake_semantic.model_dump_json()}}
+
+    with patch("jelly_organizer.planner.httpx.Client") as mock_http_cls:
+        mock_http_cls.return_value.__enter__.return_value.post.return_value = mock_resp
+        res = runner.invoke(
+            app,
+            [
+                "fix",
+                "--dry-run",
+                "--media-root",
+                str(media_root),
+                "--data-dir",
+                str(tmp_path / "data"),
+            ],
+            env={"COLUMNS": "200"},
+        )
+
+    assert res.exit_code == 0
+    assert "Dry-run mode" in res.stdout
+    assert "Season.01" in res.stdout

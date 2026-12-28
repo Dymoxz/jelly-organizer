@@ -182,6 +182,34 @@ def scan(
     _render_snapshot(snapshot)
 
 
+DEFAULT_FIX_PROMPT = (
+    "please make sure all new shows and movies are in correctly formatted directories"
+)
+
+
+@app.command()
+def fix(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Preview only; do not prompt to apply."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Apply validated plan without prompting."),
+    no_refresh: bool = typer.Option(False, "--no-refresh", help="Skip Jellyfin library refresh."),
+    media_root: Optional[Path] = typer.Option(None, help="Override MEDIA_ROOT path."),
+    data_dir: Optional[Path] = typer.Option(None, help="Override DATA_DIR path."),
+    model: Optional[str] = typer.Option(None, help="Override OLLAMA_MODEL."),
+    ollama_host: Optional[str] = typer.Option(None, help="Override OLLAMA_HOST."),
+) -> None:
+    """Shortcut for organizing all new shows and movies into correctly formatted directories."""
+    ask(
+        prompt=DEFAULT_FIX_PROMPT,
+        dry_run=dry_run,
+        yes=yes,
+        no_refresh=no_refresh,
+        media_root=media_root,
+        data_dir=data_dir,
+        model=model,
+        ollama_host=ollama_host,
+    )
+
+
 @app.command()
 def ask(
     prompt: str = typer.Argument(..., help="Natural-language instruction for organizing media."),
@@ -355,7 +383,7 @@ def undo(
     console.print(f"[{jf_style}]Jellyfin:[/{jf_style}] {result.jellyfin_message}")
 
 
-_SUBCOMMANDS = frozenset({"ask", "chat", "undo", "status", "scan", "--help", "-h"})
+_SUBCOMMANDS = frozenset({"fix", "ask", "chat", "undo", "status", "scan", "--help", "-h"})
 
 
 def run_shortcut() -> None:
