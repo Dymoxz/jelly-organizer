@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -352,3 +353,15 @@ def undo(
     console.print(f"\n[green]Reverted run {result.record.run_id}.[/green]")
     jf_style = "green" if result.jellyfin_ok else "yellow"
     console.print(f"[{jf_style}]Jellyfin:[/{jf_style}] {result.jellyfin_message}")
+
+
+_SUBCOMMANDS = frozenset({"ask", "chat", "undo", "status", "scan", "--help", "-h"})
+
+
+def run_shortcut() -> None:
+    """Entry point for `jelly-org`: forwards subcommands directly or treats bare text as `ask`."""
+    args = sys.argv[1:]
+    if not args or args[0] in _SUBCOMMANDS or args[0].startswith("-"):
+        app()
+    else:
+        app(args=["ask", " ".join(args)])

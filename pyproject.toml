@@ -23,6 +23,7 @@ dev = [
 
 [project.scripts]
 jelly-organizer = "jelly_organizer.cli:app"
+jelly-org = "jelly_organizer.cli:run_shortcut"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/jelly_organizer"]

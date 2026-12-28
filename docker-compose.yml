@@ -3,12 +3,10 @@ services:
     image: ollama/ollama:latest
     container_name: jelly-ollama
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:11434:11434"
     volumes:
       - ollama_models:/root/.ollama
     environment:
-      # Unload model after 10 minutes idle so RAM stays free for Jellyfin/OS cache
+      # Unload model after 10 minutes idle so RAM stays free for Jellyfin
       - OLLAMA_KEEP_ALIVE=10m
       # Optional: enable Intel Iris Xe Vulkan backend if passing /dev/dri below
       # - OLLAMA_VULKAN=1
@@ -16,10 +14,29 @@ services:
     # devices:
     #   - /dev/dri:/dev/dri
 
+  ollama-init:
+    image: curlimages/curl:latest
+    container_name: jelly-ollama-init
+    restart: "no"
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:7b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        until curl -sf http://ollama:11434/api/tags >/dev/null; do
+          echo "Waiting for Ollama..."
+          sleep 2
+        done &&
+        echo "Ensuring Ollama model $$OLLAMA_MODEL is pulled..." &&
+        curl -sf http://ollama:11434/api/pull -d "{\"name\":\"$$OLLAMA_MODEL\",\"stream\":false}" &&
+        echo "Model $$OLLAMA_MODEL ready."
+
   organizer:
-    build: .
-    image: jelly-organizer:latest
-    profiles: ["cli"]
+    image: ghcr.io/dymoxz/jelly-organizer:latest
+    container_name: jelly-organizer
+    restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
     stdin_open: true
     tty: true
@@ -40,7 +57,8 @@ services:
       - TMDB_API_KEY=${TMDB_API_KEY:-}
     volumes:
       - ${MEDIA_ROOT:-/mnt/external_hdd/jellyfin}:/media
-      - ./data:/data
+      - organizer_data:/data
 
 volumes:
   ollama_models:
+  organizer_data:

@@ -23,39 +23,30 @@ Local AI-assisted media organizer for Jellyfin (`movies/` and `shows/`), designe
 - **Shows**: `shows/Show.Title.YYYY/Season.01/<original_filename.ext>` (reuses existing `Season.1` if already present unless you ask to normalize)
 - Punctuation/apostrophes are omitted from folder names (e.g., `Hes.Just.Not.That.Into.You.2009`, `The.Worlds.Fastest.Indian.2005`).
 
-## Deploying on `home-server-dkw`
+## Deploying via Dockge (Zero Git Clone Needed)
 
-1. SSH into `home-server-dkw` and clone the repository:
+1. In **Dockge**, click **+ Compose** and create a stack named `jelly-organizer`.
+2. Paste the contents of [`docker-compose.yml`](docker-compose.yml) into the Compose editor.
+3. Paste your settings into Dockge's **`.env`** panel (see `.env.example`):
+   ```env
+   MEDIA_ROOT=/mnt/external_hdd/jellyfin
+   PUID=1000
+   PGID=1000
+   OLLAMA_MODEL=qwen2.5:7b
+   JELLYFIN_URL=http://host.docker.internal:8096
+   JELLYFIN_API_KEY=your-jellyfin-api-key
+   METADATA_LOOKUP_ENABLED=true
+   TMDB_API_KEY=
+   ```
+4. Click **Deploy** — Dockge pulls `ghcr.io/dymoxz/jelly-organizer:latest`, starts Ollama, and `ollama-init` automatically pulls `qwen2.5:7b` on first boot.
+5. *(Optional)* Add a 1-line alias to `~/.bashrc` on `home-server-dkw` so you can just type `jelly-org` over SSH:
    ```bash
-   git clone https://github.com/Dymoxz/jelly-organizer.git ~/jelly-organizer
-   cd ~/jelly-organizer
+   echo "alias jelly-org='docker exec -it jelly-organizer jelly-org'" >> ~/.bashrc
+   source ~/.bashrc
    ```
 
-2. Configure `.env`:
-   ```bash
-   cp .env.example .env
-   mkdir -p data
-   # Edit .env to set JELLYFIN_API_KEY (Dashboard -> API Keys) and verify MEDIA_ROOT / PUID / PGID
-   nano .env
-   ```
-
-3. Start Ollama, pull the model, and build the organizer container:
-   ```bash
-   docker compose up -d ollama
-   docker compose exec ollama ollama pull qwen2.5:7b
-   docker compose build organizer
-   ```
-
-4. Make the `jelly-org` shortcut available everywhere over SSH:
-   ```bash
-   chmod +x ~/jelly-organizer/scripts/jelly-org
-   sudo ln -sf ~/jelly-organizer/scripts/jelly-org /usr/local/bin/jelly-org
-   ```
-
-### Updating Later
-```bash
-cd ~/jelly-organizer && git pull && docker compose build organizer
-```
+### Updating Later in Dockge
+Just click **Update** in Dockge (GitHub Actions automatically rebuilds `ghcr.io/dymoxz/jelly-organizer:latest` on every push to `main`).
 
 ## Usage
 
