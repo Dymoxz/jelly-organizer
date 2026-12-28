@@ -25,14 +25,14 @@ Local AI-assisted media organizer for Jellyfin (`movies/` and `shows/`), designe
 
 ## Deploying on `home-server-dkw`
 
-1. Copy this directory to your server (e.g. `~/jelly-organizer`):
+1. SSH into `home-server-dkw` and clone the repository:
    ```bash
-   scp -r /home/dkw/.gemini/antigravity/scratch/jelly-organizer dkw@home-server-dkw:~/jelly-organizer
+   git clone https://github.com/Dymoxz/jelly-organizer.git ~/jelly-organizer
+   cd ~/jelly-organizer
    ```
 
-2. SSH into `home-server-dkw` and configure `.env`:
+2. Configure `.env`:
    ```bash
-   cd ~/jelly-organizer
    cp .env.example .env
    mkdir -p data
    # Edit .env to set JELLYFIN_API_KEY (Dashboard -> API Keys) and verify MEDIA_ROOT / PUID / PGID
@@ -51,6 +51,11 @@ Local AI-assisted media organizer for Jellyfin (`movies/` and `shows/`), designe
    chmod +x ~/jelly-organizer/scripts/jelly-org
    sudo ln -sf ~/jelly-organizer/scripts/jelly-org /usr/local/bin/jelly-org
    ```
+
+### Updating Later
+```bash
+cd ~/jelly-organizer && git pull && docker compose build organizer
+```
 
 ## Usage
 
